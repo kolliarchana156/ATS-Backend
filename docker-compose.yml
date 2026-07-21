@@ -1,0 +1,47 @@
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-ats_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-securepassword}
+      POSTGRES_DB: ${DB_NAME:-ats_db}
+    ports:
+      - "5433:5432" # <--- THIS IS THE ONLY LINE YOU CHANGE
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  queue:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: .
+    ports:
+      - "4000:3000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - queue
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+    command: npm run dev
+
+  worker:
+    build: .
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - queue
+    volumes:
+      - .:/usr/src/app
+      - /usr/src/app/node_modules
+    # This runs the worker script instead of the API server
+    command: npm run worker
+
+volumes:
+  postgres_data:
